@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Card — Validación Empírica de Prototipos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --ink: #0f0e0c;
+            --paper: #f5f2ec;
+            --cream: #ede9df;
+            --accent: #c8410a;
+            --accent2: #1a6b4a;
+            --gold: #b8943a;
+            --rule: rgba(15,14,12,0.12);
+            --rule-strong: rgba(15,14,12,0.3);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            font-weight: 400;
+            font-size: 16px;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ─── NOISE TEXTURE OVERLAY ─── */
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+            pointer-events: none; z-index: 1000; opacity: 0.5;
+        }
+
+        /* ─── NAV ─── */
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: var(--ink);
+            padding: 0 clamp(1.5rem, 5vw, 4rem);
+            height: 56px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .nav-brand {
+            display: flex; align-items: center; gap: 12px;
+        }
+
+        .nav-badge {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.15em;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 3px 8px;
+            border-radius: 2px;
+        }
+
+        .nav-title {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.6);
+        }
+
+        .nav-links {
+            display: flex; gap: 32px; list-style: none;
+        }
+
+        .nav-links a {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.4);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover { color: rgba(255,255,255,0.9); }
+
+        @media (max-width: 640px) { .nav-links { display: none; } }
+
+        /* ─── HERO ─── */
+        .hero {
+            padding: clamp(5rem, 12vw, 10rem) clamp(1.5rem, 5vw, 4rem);
+            border-bottom: 1px solid var(--rule-strong);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-grid {
+            position: absolute; inset: 0;
+            background-image: 
+                linear-gradient(var(--rule) 1px, transparent 1px),
+                linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+        }
+
+        .hero-inner {
+            max-width: 880px;
+            position: relative;
+        }
+
+        .hero-eyebrow {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            display: flex; align-items: center; gap: 12px;
+        }
+
+        .hero-eyebrow::before {
+            content: '';
+            display: block; width: 32px; height: 1px;
+            background: var(--accent);
+        }
+
+        .hero-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(2.8rem, 7vw, 6rem);
+            font-weight: 900;
+            line-height: 1.0;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            margin-bottom: 2rem;
+        }
+
+        .hero-title em {
+            font-style: italic;
+            color: var(--accent);
+        }
+
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: rgba(15,14,12,0.6);
+            max-width: 560px;
+            line-height: 1.75;
+            font-weight: 300;
+            border-left: 3px solid var(--accent);
+            padding-left: 1.25rem;
+        }
+
+        .hero-meta {
+            margin-top: 3rem;
+            display: flex; gap: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--rule);
+        }
+
+        .hero-stat .label {
+            font-family: 'DM Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: rgba(15,14,12,0.4);
+            display: block; margin-bottom: 4px;
+        }
+
+        .hero-stat .value {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        /* ─── SECTION WRAPPER ─── */
+        .section {
+            padding: clamp(4rem, 8vw, 7rem) clamp(1.5rem, 5vw, 4rem);
+            border-bottom: 1px solid var(--rule-strong);
+        }
+
+        .section-header {
+            display: flex; align-items: baseline; gap: 1rem;
+            margin-bottom: 3.5rem;
+        }
+
+        .section-num {
+            font-family: 'Playfair Display', serif;
+            font-size: 5rem;
+            font-weight: 900;
+            color: var(--rule-strong);
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .section-info h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+
+        .section-info p {
+            color: rgba(15,14,12,0.55);
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+            font-weight: 300;
+        }
+
+        /* ─── SIMULATOR ─── */
+        .sim-layout {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 2px;
+            background: var(--rule-strong);
+            border: 1px solid var(--rule-strong);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        @media (max-width: 900px) {
+            .sim-layout { grid-template-columns: 1fr; }
+        }
+
+        .sim-steps {
+            background: var(--cream);
+            padding: 8px;
+            display: flex; flex-direction: column; gap: 3px;
+        }
+
+        .step-btn {
+            background: var(--paper);
+            border: none;
+            padding: 16px 18px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .step-btn::before {
+            content: '';
+            position: absolute; left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background: var(--accent);
+            transform: scaleY(0);
+            transition: transform 0.2s;
+            transform-origin: bottom;
+        }
+
+        .step-btn:hover::before,
+        .step-btn.active::before {
+            transform: scaleY(1);
+        }
+
+        .step-btn.active {
+            background: white;
+        }
+
+        .step-tag {
+            font-family: 'DM Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--accent);
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .step-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--ink);
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .step-icon { font-size: 1rem; }
+
+        .sim-display {
+            background: white;
+            display: flex; flex-direction: column;
+        }
+
+        .sim-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--rule);
+            background: var(--cream);
+        }
+
+        .tab-btn {
+            padding: 14px 20px;
+            border: none;
+            background: transparent;
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(15,14,12,0.4);
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover { color: var(--ink); }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            background: white;
+        }
+
+        .sim-content {
+            padding: 40px 48px;
+            flex-grow: 1;
+            min-height: 380px;
+        }
+
+        @media (max-width: 640px) { .sim-content { padding: 28px 24px; } }
+
+        .sim-content h4 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+        }
+
+        .sim-content p { color: rgba(15,14,12,0.7); line-height: 1.75; margin-bottom: 0.75rem; }
+
+        .sim-content ul {
+            list-style: none;
+            space-y: 8px;
+        }
+
+        .sim-content ul li {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--rule);
+            color: rgba(15,14,12,0.7);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .sim-content ul li strong { color: var(--ink); }
+
+        .callout {
+            border-left: 3px solid var(--gold);
+            padding: 16px 20px;
+            background: #faf7f0;
+            border-radius: 0 4px 4px 0;
+            margin-top: 1rem;
+        }
+
+        .callout strong { color: #7a5c1a; }
+        .callout { color: #7a5c1a; font-size: 0.9rem; line-height: 1.65; }
+
+        .example-box {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.82rem;
+            line-height: 1.75;
+            padding: 20px 24px;
+            background: var(--cream);
+            border: 1px solid var(--rule);
+            border-radius: 4px;
+            color: var(--ink);
+        }
+
+        .example-box.green {
+            background: #f0faf4;
+            border-color: rgba(26,107,74,0.2);
+        }
+
+        .quote-block {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: var(--ink);
+            border-left: 3px solid var(--accent);
+            padding: 12px 20px;
+            background: #fef8f5;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .success-block {
+            background: #f0faf4;
+            border: 1px solid rgba(26,107,74,0.25);
+            border-radius: 4px;
+            padding: 20px 24px;
+            color: var(--accent2);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .success-block strong { font-weight: 600; }
+
+        .fade-in {
+            animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ─── RIGOR SECTION ─── */
+        .rigor-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 48px;
+            align-items: center;
+        }
+
+        @media (max-width: 900px) { .rigor-layout { grid-template-columns: 1fr; } }
+
+        .rigor-card {
+            background: var(--ink);
+            border-radius: 4px;
+            padding: clamp(2rem, 5vw, 3.5rem);
+            color: white;
+        }
+
+        .rigor-card h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin-bottom: 1.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .rigor-card p {
+            color: rgba(255,255,255,0.5);
+            font-size: 0.9rem;
+            line-height: 1.75;
+            margin-bottom: 2rem;
+            font-weight: 300;
+        }
+
+        .rigor-list {
+            list-style: none;
+            display: flex; flex-direction: column; gap: 16px;
+        }
+
+        .rigor-list li {
+            display: flex; align-items: flex-start; gap: 14px;
+            color: rgba(255,255,255,0.7);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .rigor-dot {
+            width: 6px; height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 7px;
+        }
+
+        .rigor-list li strong {
+            display: block;
+            color: rgba(255,255,255,0.95);
+            font-size: 0.82rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .chart-wrap {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 4px;
+            padding: 28px;
+            height: 320px;
+            position: relative;
+        }
+
+        /* ─── CHECKLIST SECTION ─── */
+        .check-intro {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 2.5rem;
+            display: flex; align-items: center; gap: 12px;
+        }
+
+        .check-intro::before {
+            content: ''; display: block;
+            width: 24px; height: 1px; background: var(--accent);
+        }
+
+        .check-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 2px;
+            background: var(--rule);
+            border: 1px solid var(--rule-strong);
+        }
+
+        .check-item {
+            background: var(--paper);
+            padding: 24px 28px;
+            display: flex; gap: 20px; align-items: flex-start;
+            cursor: pointer;
+            transition: background 0.15s;
+            user-select: none;
+        }
+
+        .check-item:hover { background: var(--cream); }
+        .check-item.checked { background: #f6fdf8; }
+
+        .check-box {
+            width: 22px; height: 22px;
+            border: 2px solid var(--rule-strong);
+            border-radius: 2px;
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+            margin-top: 1px;
+        }
+
+        .check-item.checked .check-box {
+            background: var(--accent2);
+            border-color: var(--accent2);
+        }
+
+        .check-mark {
+            opacity: 0;
+            color: white;
+            font-size: 12px;
+            transition: opacity 0.15s;
+        }
+
+        .check-item.checked .check-mark { opacity: 1; }
+
+        .check-text strong {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .check-text span {
+            font-size: 0.82rem;
+            color: rgba(15,14,12,0.5);
+            font-weight: 300;
+        }
+
+        .check-progress {
+            margin-top: 2.5rem;
+            display: flex; align-items: center; gap: 20px;
+        }
+
+        .progress-bar-wrap {
+            flex-grow: 1;
+            height: 4px;
+            background: var(--rule);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--accent2);
+            border-radius: 2px;
+            transition: width 0.4s cubic-bezier(0.16,1,0.3,1);
+            width: 0%;
+        }
+
+        .progress-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            color: rgba(15,14,12,0.4);
+            white-space: nowrap;
+        }
+
+        /* ─── FOOTER ─── */
+        footer {
+            background: var(--ink);
+            color: rgba(255,255,255,0.25);
+            padding: 3rem clamp(1.5rem, 5vw, 4rem);
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 1rem;
+        }
+
+        footer p { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; }
+
+        footer .footer-mark {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.15);
+        }
+
+        /* ─── SCROLL INDICATOR ─── */
+        .scroll-indicator {
+            position: fixed;
+            top: 56px; left: 0;
+            height: 2px; width: 0%;
+            background: var(--accent);
+            z-index: 200;
+            transition: width 0.1s;
+        }
+    </style>
+</head>
+<body>
+
+<div class="scroll-indicator" id="scrollIndicator"></div>
+
+<!-- NAV -->
+<nav>
+    <div class="nav-brand">
+        <span class="nav-badge">MÉTODO</span>
+        <span class="nav-title">Test Card</span>
+    </div>
+    <ul class="nav-links">
+        <li><a href="#simulador">Simulador</a></li>
+        <li><a href="#rigor">Rigor</a></li>
+        <li><a href="#verificacion">Verificación</a></li>
+    </ul>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-inner">
+        <div class="hero-eyebrow">Guía de Instrucción Metodológica</div>
+        <h1 class="hero-title">
+            Validación<br>
+            <em>Empírica</em><br>
+            de Prototipos
+        </h1>
+        <p class="hero-subtitle">
+            Marco analítico para estructurar la <em>Tarjeta de Prueba</em>, facilitando la transición del postulado teórico a evidencia auditable y refutable.
+        </p>
+        <div class="hero-meta">
+            <div class="hero-stat">
+                <span class="label">Fases</span>
+                <span class="value">5</span>
+            </div>
+            <div class="hero-stat">
+                <span class="label">Escenarios</span>
+                <span class="value">2</span>
+            </div>
+            <div class="hero-stat">
+                <span class="label">Verificación</span>
+                <span class="value">3</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- SECCIÓN 1: SIMULADOR -->
+<section class="section" id="simulador">
+    <div class="section-header">
+        <div class="section-num">01</div>
+        <div class="section-info">
+            <h2>Simulador Estructural</h2>
+            <p>Seleccione un bloque para desplegar normas técnicas y ejemplos de aplicación.</p>
+        </div>
+    </div>
+
+    <div class="sim-layout">
+        <!-- Steps -->
+        <div class="sim-steps" id="simSteps"></div>
+
+        <!-- Display -->
+        <div class="sim-display">
+            <div class="sim-tabs" id="simTabs">
+                <button class="tab-btn active" data-tab="theory">Instrucción</button>
+                <button class="tab-btn" data-tab="exA">Esc. A: Onboarding</button>
+                <button class="tab-btn" data-tab="exB">Esc. B: Dirección</button>
+            </div>
+            <div class="sim-content" id="simContent"></div>
+        </div>
+    </div>
+</section>
+
+<!-- SECCIÓN 2: RIGOR -->
+<section class="section" id="rigor">
+    <div class="section-header">
+        <div class="section-num">02</div>
+        <div class="section-info">
+            <h2>Análisis de Rigor</h2>
+            <p>Comparativa entre diseño metodológico ideal y los desvíos habituales.</p>
+        </div>
+    </div>
+
+    <div class="rigor-layout">
+        <div class="rigor-card">
+            <h3>Cuadrante de Falsabilidad</h3>
+            <p>Un diseño robusto debe maximizar cuatro dimensiones críticas que determinan la calidad y credibilidad del experimento.</p>
+            <ul class="rigor-list">
+                <li>
+                    <div class="rigor-dot"></div>
+                    <div><strong>Falsabilidad</strong>El diseño puede ser refutado empíricamente sin ambigüedad interpretativa.</div>
+                </li>
+                <li>
+                    <div class="rigor-dot"></div>
+                    <div><strong>Auditabilidad</strong>Métricas claras que cualquier tercero podría verificar de forma independiente.</div>
+                </li>
+                <li>
+                    <div class="rigor-dot"></div>
+                    <div><strong>Control</strong>Variables intervinientes identificadas y neutralizadas en el diseño.</div>
+                </li>
+                <li>
+                    <div class="rigor-dot"></div>
+                    <div><strong>Umbral</strong>Criterio de éxito numérico estricto, definido antes del experimento.</div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="rigor-card">
+            <div class="chart-wrap">
+                <canvas id="radarChart"></canvas>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SECCIÓN 3: VERIFICACIÓN -->
+<section class="section" id="verificacion">
+    <div class="section-header">
+        <div class="section-num">03</div>
+        <div class="section-info">
+            <h2>Protocolo de Verificación</h2>
+            <p>Valide que su Tarjeta de Prueba cumple con todos los requisitos metodológicos.</p>
+        </div>
+    </div>
+
+    <div class="check-intro">Checklist de calidad</div>
+
+    <div class="check-grid" id="checkGrid"></div>
+
+    <div class="check-progress">
+        <span class="progress-label" id="progressLabel">0 / 6 completados</span>
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+    <p>Marco de Validación Empírica · Dirección de Desarrollo de Prototipos Corporativos</p>
+    <span class="footer-mark">Test Card</span>
+</footer>
+
+<script>
+/* ── DATA ── */
+const steps = [
+    {
+        tag: 'Fase Inicial',
+        icon: '◈',
+        name: 'Identificación y Control',
+        theory: `
+            <h4>Datos de Identificación y Control</h4>
+            <p>En esta sección inicial se definen los parámetros logísticos del experimento. Establecen el contorno administrativo que permite su trazabilidad.</p>
+            <ul>
+                <li><strong>Nombre de la prueba:</strong> Identificador descriptivo y unívoco.</li>
+                <li><strong>Plazo límite:</strong> Fecha calendárica exacta de conclusión.</li>
+                <li><strong>Asignado a:</strong> Rol o equipo responsable de la ejecución.</li>
+                <li><strong>Duración estimada:</strong> Lapso temporal cuantificado en días o semanas.</li>
+            </ul>`,
+        exA: `
+            <h4 style="color:var(--accent)">Escenario A — Onboarding</h4>
+            <div class="example-box">
+<strong>NOMBRE</strong>   Piloto de Gamificación en Inducción Corporativa
+<strong>PLAZO</strong>    15 / 11 / 2026
+<strong>EQUIPO</strong>   Área de Gestión Humana · UX Learning
+<strong>DURACIÓN</strong> 3 semanas calendario</div>`,
+        exB: `
+            <h4>Escenario B — Alta Dirección</h4>
+            <div class="example-box">
+<strong>NOMBRE</strong>   Prototipo Dashboard Automatizado — Comité Directivo
+<strong>PLAZO</strong>    30 / 09 / 2026
+<strong>EQUIPO</strong>   Consultoría Interna · Dirección de TI
+<strong>DURACIÓN</strong> 4 semanas calendario</div>`
+    },
+    {
+        tag: 'Paso 01',
+        icon: '◎',
+        name: 'Hipótesis',
+        theory: `
+            <h4>Postulado Fundamental<br><em style="font-family:'Playfair Display',serif;font-size:1rem">"Creemos que..."</em></h4>
+            <p>Articular de forma precisa y objetiva la suposición fundamental que sustenta la viabilidad del prototipo. Exige una afirmación categórica que requiera comprobación empírica.</p>
+            <div class="callout"><strong>Nivel de criticidad:</strong> Evalúe el riesgo sistémico. Si la suposición resulta falsa y el proyecto fracasa por completo, marque criticidad máxima (tres triángulos).</div>`,
+        exA: `
+            <h4 style="color:var(--accent)">Hipótesis — Onboarding</h4>
+            <div class="quote-block">"Creemos que sustituir el manual de bienvenida tradicional por un módulo de microaprendizaje gamificado acelerará la curva de aprendizaje de los nuevos ingresos."</div>`,
+        exB: `
+            <h4>Hipótesis — Alta Dirección</h4>
+            <div class="quote-block">"Creemos que la centralización de indicadores financieros en un tablero automatizado en tiempo real reducirá la latencia en la toma de decisiones estratégicas del comité."</div>`
+    },
+    {
+        tag: 'Paso 02',
+        icon: '⬡',
+        name: 'Prueba Experimental',
+        theory: `
+            <h4>Diseño Experimental<br><em style="font-family:'Playfair Display',serif;font-size:1rem">"Para verificarlo..."</em></h4>
+            <p>Definir la acción experimental primaria o el entorno controlado donde se someterá a prueba la hipótesis. Luego, desglosar los pasos técnicos u operativos de forma granular y secuencial.</p>
+            <ul>
+                <li><strong>Entorno:</strong> Qué condiciones rodean el experimento.</li>
+                <li><strong>Acción operativa:</strong> Qué se ejecutará paso a paso en el campo.</li>
+            </ul>`,
+        exA: `
+            <h4 style="color:var(--accent)">Experimento — Onboarding</h4>
+            <div class="example-box">
+<strong>ENTORNO</strong>
+Prueba A/B aislando grupo control y grupo experimental
+durante la próxima ola de contrataciones.
+
+<strong>ACCIÓN OPERATIVA</strong>
+Grupo control → inducción estándar de 40 horas.
+Grupo experimental → plataforma gamificada.
+Ambos grupos: mismo instrumento de evaluación.</div>`,
+        exB: `
+            <h4>Experimento — Alta Dirección</h4>
+            <div class="example-box">
+<strong>ENTORNO</strong>
+Versión beta del tablero desplegada exclusivamente para
+las reuniones de revisión del próximo mes.
+
+<strong>ACCIÓN OPERATIVA</strong>
+Reemplazo de reportes PDF por consulta directa del tablero
+durante 4 sesiones consecutivas con documentación de
+incidentes y tiempos de respuesta.</div>`
+    },
+    {
+        tag: 'Paso 03',
+        icon: '◐',
+        name: 'Métricas',
+        theory: `
+            <h4>Recolección de Datos<br><em style="font-family:'Playfair Display',serif;font-size:1rem">"Y mediremos..."</em></h4>
+            <p>Identificar las variables objetivas, exactas y cuantitativas que serán recolectadas. La métrica debe poseer una correlación directa e irrefutable con la acción probada.</p>
+            <div class="callout"><strong>Criterio de calidad:</strong> Una métrica bien definida no admite interpretaciones múltiples. Si dos analistas distintos la midieran, obtendrían el mismo valor.</div>`,
+        exA: `
+            <h4 style="color:var(--accent)">Métricas — Onboarding</h4>
+            <div class="example-box green">
+M1 → Tiempo total invertido en completar la inducción (horas)
+M2 → Puntaje porcentual en evaluación de retención (%)</div>`,
+        exB: `
+            <h4>Métricas — Alta Dirección</h4>
+            <div class="example-box">
+M1 → Tiempo de preparación previa a la junta (minutos)
+M2 → Cantidad de consultas interactivas en plataforma
+     durante cada sesión (n° de interacciones)</div>`
+    },
+    {
+        tag: 'Paso 04',
+        icon: '◉',
+        name: 'Criterio de Éxito',
+        theory: `
+            <h4>Umbral de Éxito<br><em style="font-family:'Playfair Display',serif;font-size:1rem">"Tenemos razón si..."</em></h4>
+            <p>Establecer un umbral inamovible y estricto antes de ejecutar el experimento. Definir el KPI numérico que validará de forma concluyente la hipótesis planteada.</p>
+            <ul>
+                <li><strong>Regla de oro:</strong> El umbral se define antes, nunca se ajusta después de ver resultados.</li>
+                <li><strong>Especificidad:</strong> Porcentajes, tiempos, tasas. Sin afirmaciones cualitativas.</li>
+            </ul>`,
+        exA: `
+            <h4 style="color:var(--accent2)">Criterio — Onboarding</h4>
+            <div class="success-block"><strong>✓ Tenemos razón si:</strong><br>El grupo experimental reduce su tiempo de capacitación en al menos un <strong>30%</strong> y mantiene una calificación promedio superior al <strong>90%</strong> en la evaluación final.</div>`,
+        exB: `
+            <h4 style="color:var(--accent2)">Criterio — Alta Dirección</h4>
+            <div class="success-block"><strong>✓ Tenemos razón si:</strong><br>El tiempo de consolidación de reportes disminuye en un <strong>50%</strong> y el <strong>100%</strong> de los directivos interactúa con el tablero al menos una vez por sesión sin soporte técnico.</div>`
+    }
+];
+
+const checks = [
+    {
+        strong: '¿La hipótesis es categórica?',
+        span: 'Afirmación definitiva, no posibilidad ambigua o condicional.'
+    },
+    {
+        strong: '¿El experimento es replicable?',
+        span: 'Un tercero podría ejecutarlo siguiendo los pasos descritos.'
+    },
+    {
+        strong: '¿El KPI es numérico y estricto?',
+        span: 'Umbral definido antes del experimento, inamovible al ver resultados.'
+    },
+    {
+        strong: '¿Las métricas son objetivas?',
+        span: 'Dos analistas distintos obtendrían el mismo valor al medirlas.'
+    },
+    {
+        strong: '¿Existe un grupo de control?',
+        span: 'Condición de comparación para aislar el efecto de la intervención.'
+    },
+    {
+        strong: '¿Los responsables están definidos?',
+        span: 'Rol o equipo asignado con fecha límite calendárica exacta.'
+    }
+];
+
+/* ── STATE ── */
+let currentStep = 0;
+let currentTab = 'theory';
+
+/* ── BUILD STEPS ── */
+function buildSteps() {
+    const container = document.getElementById('simSteps');
+    steps.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'step-btn' + (i === 0 ? ' active' : '');
+        btn.dataset.step = i;
+        btn.innerHTML = `
+            <span class="step-tag">${s.tag}</span>
+            <span class="step-name"><span class="step-icon">${s.icon}</span> ${s.name}</span>`;
+        btn.addEventListener('click', () => setStep(i));
+        container.appendChild(btn);
+    });
+}
+
+/* ── BUILD CHECKS ── */
+function buildChecks() {
+    const container = document.getElementById('checkGrid');
+    checks.forEach((c, i) => {
+        const item = document.createElement('div');
+        item.className = 'check-item';
+        item.innerHTML = `
+            <div class="check-box"><span class="check-mark">✓</span></div>
+            <div class="check-text">
+                <strong>${c.strong}</strong>
+                <span>${c.span}</span>
+            </div>`;
+        item.addEventListener('click', () => {
+            item.classList.toggle('checked');
+            updateProgress();
+        });
+        container.appendChild(item);
+    });
+}
+
+function updateProgress() {
+    const total = checks.length;
+    const done = document.querySelectorAll('.check-item.checked').length;
+    document.getElementById('progressLabel').textContent = `${done} / ${total} completados`;
+    document.getElementById('progressFill').style.width = (done / total * 100) + '%';
+}
+
+/* ── SET STEP ── */
+function setStep(id) {
+    currentStep = id;
+    document.querySelectorAll('.step-btn').forEach((b, i) => b.classList.toggle('active', i === id));
+    renderContent();
+}
+
+/* ── SET TAB ── */
+document.getElementById('simTabs').addEventListener('click', e => {
+    const btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    currentTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderContent();
+});
+
+/* ── RENDER ── */
+function renderContent() {
+    const panel = document.getElementById('simContent');
+    const html = steps[currentStep][currentTab];
+    panel.innerHTML = `<div class="fade-in">${html}</div>`;
+}
+
+/* ── CHART ── */
+function initChart() {
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Falsabilidad', 'Auditabilidad', 'Control', 'Umbral'],
+            datasets: [
+                {
+                    label: 'Ideal Metodológico',
+                    data: [10, 10, 10, 10],
+                    backgroundColor: 'rgba(200, 65, 10, 0.15)',
+                    borderColor: 'rgba(200, 65, 10, 0.9)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(200, 65, 10, 0.9)',
+                    pointRadius: 4
+                },
+                {
+                    label: 'Desvío Habitual',
+                    data: [4, 6, 5, 3],
+                    backgroundColor: 'rgba(255,255,255,0.05)',
+                    borderColor: 'rgba(255,255,255,0.3)',
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    pointBackgroundColor: 'rgba(255,255,255,0.3)',
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    min: 0, max: 10,
+                    grid: { color: 'rgba(255,255,255,0.06)' },
+                    angleLines: { color: 'rgba(255,255,255,0.06)' },
+                    ticks: { display: false, backdropColor: 'transparent' },
+                    pointLabels: {
+                        color: 'rgba(255,255,255,0.55)',
+                        font: { family: "'DM Mono'", size: 11 }
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    labels: {
+                        color: 'rgba(255,255,255,0.45)',
+                        font: { family: "'DM Mono'", size: 10 },
+                        boxWidth: 12
+                    }
+                }
+            }
+        }
+    });
+}
+
+/* ── SCROLL INDICATOR ── */
+window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const pct = (window.scrollY / (h.scrollHeight - h.clientHeight)) * 100;
+    document.getElementById('scrollIndicator').style.width = pct + '%';
+});
+
+/* ── INIT ── */
+document.addEventListener('DOMContentLoaded', () => {
+    buildSteps();
+    buildChecks();
+    renderContent();
+    initChart();
+});
+</script>
+</body>
+</html>
